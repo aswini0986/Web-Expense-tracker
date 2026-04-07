@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Expense Tracker | Monthly Reports</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: #E6ECF5;
+      color: #2F3E46;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Dark mode styles */
+    body.dark-mode {
+      background: #1e2a32;
+      color: #eef2f7;
+    }
+
+    /* ----- TOP NAVIGATION (right aligned) ----- */
+    .top-nav {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 2rem;
+      background: #7DA2C9;
+      border-bottom-left-radius: 1.2rem;
+      border-bottom-right-radius: 1.2rem;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    }
+    .top-nav a, .top-nav button {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .top-nav a:hover, .top-nav button:hover {
+      background: #6C8CD5;
+      transform: scale(0.96);
+    }
+    .top-nav .active {
+      background: #6C8CD5;
+    }
+    .user-welcome {
+      margin-left: auto;
+      background: rgba(255,255,255,0.2);
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      font-size: 0.9rem;
+    }
+
+    /* Main container */
+    .container {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+    }
+    h1 {
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    /* Cards grid */
+    .report-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(8px);
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      transition: 0.2s;
+    }
+    body.dark-mode .card {
+      background: rgba(30,42,50,0.8);
+    }
+    .card h3 {
+      margin-bottom: 1.2rem;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    
+    /* Chart container - enforce requested dimensions */
+    .chart-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: white;
+      border-radius: 1rem;
+      padding: 1rem;
+      margin-top: 0.5rem;
+    }
+    body.dark-mode .chart-container {
+      background: #2d3e48;
+    }
+    canvas#monthlyBarChart {
+      width: 200px;
+      height: 150px;
+      max-width: 100%;
+      height: auto;
+      background: transparent;
+    }
+    
+    /* Responsive scaling for larger screens */
+    @media (min-width: 640px) {
+      canvas#monthlyBarChart {
+        width: 400px;
+        height: 300px;
+      }
+    }
+    @media (min-width: 1024px) {
+      canvas#monthlyBarChart {
+        width: 600px;
+        height: 450px;
+      }
+    }
+    /* Tips grid */
+    .tips-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-top: 0.8rem;
+    }
+    .tip-item {
+      flex: 1;
+      min-width: 180px;
+      background: rgba(125,162,201,0.2);
+      border-radius: 1.2rem;
+      padding: 1.2rem;
+      text-align: center;
+      border-left: 4px solid #7DA2C9;
+      transition: 0.2s;
+    }
+    body.dark-mode .tip-item {
+      background: rgba(44,125,160,0.2);
+    }
+    .tip-item i {
+      font-size: 2rem;
+      color: #2c7da0;
+      margin-bottom: 0.8rem;
+    }
+    .tip-item p {
+      font-weight: 500;
+    }
+
+    /* Buttons */
+    .btn-accent {
+      background: #6C8CD5;
+      color: white;
+      border: none;
+      padding: 0.7rem 1.5rem;
+      border-radius: 2rem;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .btn-accent:hover {
+      background: #2c7da0;
+      transform: scale(0.97);
+    }
+    .hint {
+      margin-top: 0.8rem;
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+    hr {
+      margin: 1rem 0;
+      border-color: rgba(0,0,0,0.1);
+    }
+
+    /* Summary insight text */
+    .summary-stat {
+      margin-top: 1rem;
+      background: rgba(125,162,201,0.15);
+      padding: 0.8rem 1rem;
+      border-radius: 1.2rem;
+      text-align: center;
+      font-weight: 500;
+    }
+    body.dark-mode .summary-stat {
+      background: rgba(44,125,160,0.2);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top Navigation (right aligned) -->
+<div class="top-nav">
+  <a href="home.html"><i class="fas fa-home"></i> Home</a>
+  <a href="expenses.html"><i class="fas fa-receipt"></i> Expenses</a>
+  <a href="reports.html" class="active"><i class="fas fa-chart-line"></i> Reports</a>
+  <button id="darkModeToggle"><i class="fas fa-moon"></i> Dark/Light</button>
+  <button id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  <div class="user-welcome" id="userNameDisplay"></div>
+</div>
+
+<div class="container">
+  <h1><i class="fas fa-chart-pie"></i> Monthly Spending Reports</h1>
+
+  <div class="report-grid">
+    <!-- Bar Chart Card (Month-wise spending for current year) -->
+    <div class="card">
+      <h3><i class="fas fa-chart-bar"></i> Month-wise Spending <span id="currentYearBadge" style="font-size: 0.9rem; background: #2c7da0; padding: 0.2rem 0.8rem; border-radius: 2rem; color: white;">2025</span></h3>
+      <div class="chart-container">
+        <canvas id="monthlyBarChart" width="200" height="150" style="width:200px; height:150px; max-width:100%; height:auto;"></canvas>
+      </div>
+      <div class="summary-stat" id="insightMessage">
+        <i class="fas fa-chart-line"></i> Loading your monthly spending patterns...
+      </div>
+      <p class="hint" style="margin-top: 1rem;"><i class="fas fa-info-circle"></i> Bar chart shows total expenses per month for the <strong>current year</strong> based on your recorded transactions.</p>
+    </div>
+
+    <!-- Smart Financial Tips Card -->
+    <div class="card">
+      <h3><i class="fas fa-lightbulb"></i> Smart Financial Tips</h3>
+      <div class="tips-grid">
+        <div class="tip-item">
+          <i class="fas fa-piggy-bank"></i>
+          <p>💰 Save at least <strong>20%</strong> of your income every month</p>
+        </div>
+        <div class="tip-item">
+          <i class="fas fa-ban"></i>
+          <p>📱 Avoid unnecessary subscriptions & recurring fees</p>
+        </div>
+        <div class="tip-item">
+          <i class="fas fa-clipboard-list"></i>
+          <p>📝 Track daily expenses to identify spending leaks</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PDF Export Card -->
+    <div class="card">
+      <h3><i class="fas fa-download"></i> Export Summary Report</h3>
+      <button id="pdfDownloadBtn" class="btn-accent"><i class="fas fa-file-pdf"></i> Download PDF Report</button>
+      <p class="hint">PDF includes monthly spending chart (current year), financial tips, and total overview.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- LOGOUT & REDIRECT ----------
+  function logout() {
+    localStorage.removeItem('loggedInUser');
+    localStorage.removeItem('userName');
+    window.location.href = 'index.html';
+  }
+  document.getElementById('logoutBtn').addEventListener('click', logout);
+
+  // ---------- AUTH CHECK ----------
+  const loggedInUser = localStorage.getItem('loggedInUser');
+  if (!loggedInUser) {
+    window.location.href = 'index.html';
+  }
+  const userName = localStorage.getItem('userName') || loggedInUser.split('@')[0];
+  document.getElementById('userNameDisplay').innerText = `👋 ${userName}`;
+
+  // ---------- DARK MODE (persistent) ----------
+  const darkToggle = document.getElementById('darkModeToggle');
+  function initDarkMode() {
+    const saved = localStorage.getItem('reportsDarkMode');
+    if (saved === 'dark') document.body.classList.add('dark-mode');
+  }
+  darkToggle.addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+    localStorage.setItem('reportsDarkMode', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+  });
+  initDarkMode();
+
+  // ---------- HELPER: GET USER EXPENSES (supports both new & legacy storage) ----------
+  function getUserExpenses() {
+    const userKey = `expenses_${loggedInUser}`;
+    let expenses = [];
+    // Try modern user-specific storage
+    const modernData = localStorage.getItem(userKey);
+    if (modernData) {
+      try {
+        const parsed = JSON.parse(modernData);
+        if (Array.isArray(parsed)) expenses = parsed;
+      } catch(e) {}
+    }
+    // If no modern data, try legacy global "exp" key (from earlier version)
+    if (expenses.length === 0) {
+      const legacyData = localStorage.getItem('exp');
+      if (legacyData) {
+        try {
+          const old = JSON.parse(legacyData);
+          if (Array.isArray(old)) {
+            // Migrate old format {desc, a, c, date} → {desc, amount, category, date}
+            expenses = old.map(item => ({
+              desc: item.desc,
+              amount: item.a,
+              category: item.c,
+              date: item.date
+            }));
+            // Save migrated data to user-specific storage
+            localStorage.setItem(userKey, JSON.stringify(expenses));
+          }
+        } catch(e) {}
+      }
+    }
+    // Ensure each expense has proper numeric amount
+    return expenses.map(exp => ({
+      ...exp,
+      amount: exp.amount !== undefined ? parseFloat(exp.amount) : 0
+    }));
+  }
+
+  // ---------- COMPUTE MONTHLY TOTALS FOR CURRENT YEAR ONLY ----------
+  function computeMonthlyTotalsCurrentYear(expenses) {
+    const monthlyTotals = new Array(12).fill(0);
+    const currentYear = new Date().getFullYear();
+    
+    expenses.forEach(exp => {
+      let amount = exp.amount;
+      if (isNaN(amount)) amount = 0;
+      const dateStr = exp.date;
+      if (dateStr && typeof dateStr === 'string') {
+        const dateObj = new Date(dateStr);
+        if (!isNaN(dateObj.getTime())) {
+          const year = dateObj.getFullYear();
+          if (year === currentYear) {
+            const month = dateObj.getMonth();
+            monthlyTotals[month] += amount;
+          }
+        }
+      }
+    });
+    return monthlyTotals;
+  }
+
+  // Helper: get total spending for current year and highest month
+  function generateInsight(monthlyTotals) {
+    const totalSpent = monthlyTotals.reduce((sum, val) => sum + val, 0);
+    const currentYear = new Date().getFullYear();
+    if (totalSpent === 0) {
+      return `📊 No expenses recorded in ${currentYear}. Add expenses on the Expenses page to see insights!`;
+    }
+    const maxAmount = Math.max(...monthlyTotals);
+    const maxMonthIndex = monthlyTotals.indexOf(maxAmount);
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const highestMonth = monthNames[maxMonthIndex];
+    return `📈 Total spent in ${currentYear}: ₹${totalSpent.toFixed(2)} | Highest spending: ${highestMonth} (₹${maxAmount.toFixed(2)})`;
+  }
+
+  // ---------- RENDER BAR CHART with requested dimensions & current year data ----------
+  let monthlyChart = null;
+  function renderChart(monthlyTotals) {
+    const canvas = document.getElementById('monthlyBarChart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (monthlyChart) monthlyChart.destroy();
+    
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    
+    monthlyChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: monthNames,
+        datasets: [{
+          label: `Monthly Expenses (₹) - ${new Date().getFullYear()}`,
+          data: monthlyTotals,
+          backgroundColor: '#7DA2C9',
+          borderRadius: 6,
+          borderSkipped: false,
+          barPercentage: 0.7,
+          categoryPercentage: 0.8,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { 
+            position: 'top',
+            labels: { font: { size: 11 } }
+          },
+          tooltip: { 
+            callbacks: { 
+              label: (ctx) => `Total: ₹ ${ctx.raw.toFixed(2)}` 
+            } 
+          }
+        },
+        scales: {
+          y: { 
+            beginAtZero: true, 
+            title: { display: true, text: 'Amount (₹)', font: { size: 10 } },
+            ticks: { callback: (val) => '₹' + val }
+          },
+          x: { 
+            title: { display: true, text: 'Calendar Month', font: { size: 10 } },
+            ticks: { font: { size: 9 } }
+          }
+        },
+        layout: {
+          padding: {
+            top: 8,
+            bottom: 4,
+            left: 4,
+            right: 4
+          }
+        }
+      }
+    });
+    
+    // Update insight text and year badge
+    const insightEl = document.getElementById('insightMessage');
+    if (insightEl) {
+      insightEl.innerHTML = `<i class="fas fa-chart-line"></i> ${generateInsight(monthlyTotals)}`;
+    }
+    const yearBadge = document.getElementById('currentYearBadge');
+    if (yearBadge) {
+      yearBadge.innerText = new Date().getFullYear();
+    }
+  }
+
+  // ---------- PDF GENERATION (print-optimized) ----------
+  function downloadPDFReport() {
+    window.print();
+  }
+  document.getElementById('pdfDownloadBtn').addEventListener('click', downloadPDFReport);
+
+  // Print styles: hide navigation, buttons, keep chart & tips
+  const printStyle = document.createElement('style');
+  printStyle.textContent = `
+    @media print {
+      .top-nav, #pdfDownloadBtn, .btn-accent, .hint, .user-welcome, #darkModeToggle, #logoutBtn, .top-nav * {
+        display: none !important;
+      }
+      body, .container, .card, .chart-container, .summary-stat {
+        background: white !important;
+        color: black !important;
+        backdrop-filter: none;
+        box-shadow: none;
+        border: none;
+      }
+      .card {
+        border: 1px solid #ddd;
+        margin-bottom: 1rem;
+        page-break-inside: avoid;
+      }
+      canvas {
+        background: white !important;
+        border: 1px solid #ccc;
+        max-width: 100%;
+        height: auto;
+      }
+      .tip-item {
+        border: 1px solid #aaa;
+        background: #f9f9f9;
+        page-break-inside: avoid;
+      }
+      h1, h3 {
+        color: #2F3E46;
+      }
+      .summary-stat {
+        background: #f0f0f0;
+        border: 1px solid #ccc;
+      }
+      body.dark-mode .card, body.dark-mode .summary-stat {
+        background: white !important;
+        color: black !important;
+      }
+    }
+  `;
+  document.head.appendChild(printStyle);
+
+  // ---------- LOAD REPORTS: fetch expenses, filter current year, render chart ----------
+  function loadReports() {
+    const expenses = getUserExpenses();
+    const monthlyTotals = computeMonthlyTotalsCurrentYear(expenses);
+    renderChart(monthlyTotals);
+  }
+  
+  // ---------- AUTO-REFRESH WHEN EXPENSES CHANGE (cross-tab, same tab after navigation) ----------
+  // Listen for storage events (when expenses are updated in another tab)
+  window.addEventListener('storage', (e) => {
+    if (e.key === `expenses_${loggedInUser}` || e.key === 'exp') {
+      loadReports();
+    }
+  });
+  
+  // Also refresh when page becomes visible again (user returns from Expenses page)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      loadReports();
+    }
+  });
+  
+  // Refresh on page focus (covers back/forward cache)
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) loadReports();
+  });
+  
+  // Initial load
+  window.addEventListener('load', loadReports);
+</script>
+</body>
+</html>

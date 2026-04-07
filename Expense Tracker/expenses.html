@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expenses | Expense Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+body{margin:0;font-family:'Segoe UI', Roboto, sans-serif;background:#E6ECF5;color:#2F3E46;transition:background 0.2s, color 0.2s;}
+body.dark-mode{background:#1e2a32;color:#eef2f7;}
+nav{display:flex;justify-content:flex-end;align-items:center;padding:15px 30px;background:#7DA2C9;gap:20px;position:sticky;top:0;border-bottom-left-radius:15px;border-bottom-right-radius:15px;flex-wrap:wrap;}
+nav a,nav button{color:#fff;text-decoration:none;font-weight:bold;background:none;border:none;cursor:pointer;font-size:16px;transition:0.2s;padding:5px 10px;border-radius:5px;}
+nav button:hover,nav a:hover{background:#6C8CD5;transform:scale(0.96);}
+nav .active{background:#6C8CD5;}
+.user-welcome{margin-left:auto;background:rgba(255,255,255,0.2);padding:5px 15px;border-radius:20px;font-size:14px;}
+.container{max-width:1000px;margin:30px auto;padding:20px;}
+h1{text-align:center;font-size:32px;margin-bottom:30px;display:flex;align-items:center;justify-content:center;gap:12px;}
+.card{background:rgba(255,255,255,.6);backdrop-filter:blur(10px);padding:20px;border-radius:15px;margin-bottom:30px;box-shadow:0 4px 15px rgba(0,0,0,.1);}
+body.dark-mode .card{background:rgba(30,42,50,0.8);}
+.card input,.card select{width:calc(100% - 20px);padding:10px;margin:5px 0 15px 0;border:1px solid #ccc;border-radius:8px;font-size:14px;background:white;}
+body.dark-mode .card input,body.dark-mode .card select{background:#2d3e48;border-color:#4a5e6b;color:#eef2f7;}
+.card button{background:#6C8CD5;color:#fff;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:16px;transition:.3s;}
+.card button:hover{background:#2c7da0;}
+table{width:100%;border-collapse:collapse;margin-bottom:20px}
+table th,table td{padding:12px;border-bottom:1px solid #ccc;text-align:left}
+table th{background:#7DA2C9;color:#fff}
+body.dark-mode table td{border-bottom-color:#3a4a55;}
+table td button{background:none;border:none;cursor:pointer;font-size:16px;margin:0 5px;color:#2c7da0;}
+table td button:hover{opacity:0.7;}
+#search{width:100%;padding:10px;margin-bottom:15px;border-radius:8px;border:1px solid #ccc;font-size:14px;}
+.total-expenses{font-weight:bold;font-size:20px;text-align:right;margin-top:10px;padding:10px;background:rgba(125,162,201,0.2);border-radius:12px;}
+</style>
+</head>
+<body>
+<nav>
+<a href="home.html">Home</a>
+<a href="expenses.html" class="active">Expenses</a>
+<a href="reports.html">Reports</a>
+<button id="toggleMode"><i class="fas fa-moon"></i> Dark/Light</button>
+<button id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+<div class="user-welcome" id="userNameDisplay"></div>
+</nav>
+<div class="container">
+<h1><i class="fas fa-receipt"></i> Manage Expenses</h1>
+<div class="card">
+<h2><i class="fas fa-plus-circle"></i> Add New Expense</h2>
+<input type="text" id="description" placeholder="Description (e.g., Groceries)">
+<input type="number" id="amount" placeholder="Amount (₹)">
+<select id="category">
+<option value="">Select Category</option>
+<option>Food</option>
+<option>Travel</option>
+<option>Shopping</option>
+<option>Bills</option>
+<option>Others</option>
+</select>
+<input type="date" id="date">
+<button onclick="addExpense()"><i class="fas fa-save"></i> Add Expense</button>
+</div>
+<input type="text" id="search" placeholder="🔍 Search Expenses..." onkeyup="searchExpenses()">
+<div class="card">
+<h2><i class="fas fa-history"></i> Expense History</h2>
+<table id="expenseTable">
+<thead>
+<tr><th>Description</th><th>Amount (₹)</th><th>Category</th><th>Date</th><th>Actions</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+<div class="total-expenses" id="totalExpenses">Total Expenses: ₹0.00</div>
+</div>
+</div>
+
+<script>
+// ---------- AUTH CHECK & USER SESSION ----------
+const loggedInUser = localStorage.getItem('loggedInUser');
+if (!loggedInUser) {
+  window.location.href = 'index.html';
+}
+const userName = localStorage.getItem('userName') || loggedInUser.split('@')[0];
+document.getElementById('userNameDisplay').innerText = `👋 ${userName}`;
+
+// Logout function
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('loggedInUser');
+  localStorage.removeItem('userName');
+  window.location.href = 'index.html';
+});
+
+// ---------- DARK MODE (persistent) ----------
+function initDarkMode() {
+  const saved = localStorage.getItem('expensesDarkMode');
+  if (saved === 'dark') document.body.classList.add('dark-mode');
+}
+document.getElementById('toggleMode').addEventListener('click', () => {
+  document.body.classList.toggle('dark-mode');
+  localStorage.setItem('expensesDarkMode', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+});
+initDarkMode();
+
+// ---------- STORAGE KEY FOR EXPENSES (per user) ----------
+const STORAGE_KEY = `expenses_${loggedInUser}`;
+
+// ---------- LOAD EXPENSES FROM LOCALSTORAGE ----------
+let expenses = [];
+
+function loadExpenses() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    try {
+      expenses = JSON.parse(stored);
+    } catch(e) { expenses = []; }
+  } else {
+    // Optionally migrate from legacy global 'exp' if exists
+    const legacy = localStorage.getItem('exp');
+    if (legacy) {
+      try {
+        const old = JSON.parse(legacy);
+        if (Array.isArray(old)) {
+          expenses = old.map(item => ({
+            desc: item.desc,
+            amount: item.a,
+            category: item.c,
+            date: item.date
+          }));
+          saveExpenses();
+        }
+      } catch(e) {}
+    }
+  }
+  displayExpenses();
+}
+
+// Save to localStorage
+function saveExpenses() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+}
+
+// ---------- ADD NEW EXPENSE ----------
+function addExpense() {
+  const desc = document.getElementById('description').value.trim();
+  const amount = parseFloat(document.getElementById('amount').value);
+  const category = document.getElementById('category').value;
+  const date = document.getElementById('date').value;
+
+  if (!desc || isNaN(amount) || amount <= 0 || !category || !date) {
+    alert('❌ Please fill all fields with valid data (amount > 0).');
+    return;
+  }
+
+  expenses.push({
+    desc: desc,
+    amount: amount,
+    category: category,
+    date: date
+  });
+  saveExpenses();
+  displayExpenses();
+  clearForm();
+}
+
+function clearForm() {
+  document.getElementById('description').value = '';
+  document.getElementById('amount').value = '';
+  document.getElementById('category').value = '';
+  document.getElementById('date').value = '';
+}
+
+// ---------- DISPLAY TABLE & TOTAL ----------
+function displayExpenses() {
+  const tbody = document.querySelector('#expenseTable tbody');
+  tbody.innerHTML = '';
+  let total = 0;
+
+  // Sort by date (newest first) for better UX
+  const sorted = [...expenses].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+
+  sorted.forEach((exp, idx) => {
+    const originalIndex = expenses.findIndex(e => e === exp); // get real index for edit/delete
+    total += exp.amount;
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td>${escapeHtml(exp.desc)}</td>
+      <td>₹${exp.amount.toFixed(2)}</td>
+      <td>${escapeHtml(exp.category)}</td>
+      <td>${exp.date}</td>
+      <td>
+        <button onclick="editExpense(${originalIndex})"><i class="fas fa-edit"></i></button>
+        <button onclick="deleteExpense(${originalIndex})"><i class="fas fa-trash"></i></button>
+      </td>
+    `;
+  });
+  document.getElementById('totalExpenses').innerHTML = `Total Expenses: ₹${total.toFixed(2)}`;
+}
+
+// Helper to avoid XSS
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
+
+// ---------- DELETE EXPENSE ----------
+function deleteExpense(index) {
+  if (confirm('Are you sure you want to delete this expense?')) {
+    expenses.splice(index, 1);
+    saveExpenses();
+    displayExpenses();
+  }
+}
+
+// ---------- EDIT EXPENSE (inline editing) ----------
+function editExpense(index) {
+  const exp = expenses[index];
+  const row = document.querySelector('#expenseTable tbody').children[index];
+
+  // Store current row content to restore on cancel
+  row.setAttribute('data-original', JSON.stringify(exp));
+
+  row.innerHTML = `
+    <td><input type="text" id="editDesc${index}" value="${escapeHtml(exp.desc)}" style="width:100%"></td>
+    <td><input type="number" id="editAmount${index}" value="${exp.amount}" step="0.01" style="width:100%"></td>
+    <td>
+      <select id="editCategory${index}">
+        <option ${exp.category === 'Food' ? 'selected' : ''}>Food</option>
+        <option ${exp.category === 'Travel' ? 'selected' : ''}>Travel</option>
+        <option ${exp.category === 'Shopping' ? 'selected' : ''}>Shopping</option>
+        <option ${exp.category === 'Bills' ? 'selected' : ''}>Bills</option>
+        <option ${exp.category === 'Others' ? 'selected' : ''}>Others</option>
+      </select>
+    </td>
+    <td><input type="date" id="editDate${index}" value="${exp.date}" style="width:100%"></td>
+    <td>
+      <button onclick="saveEdit(${index})"><i class="fas fa-check"></i></button>
+      <button onclick="cancelEdit(${index})"><i class="fas fa-times"></i></button>
+    </td>
+  `;
+}
+
+function saveEdit(index) {
+  const newDesc = document.getElementById(`editDesc${index}`).value.trim();
+  const newAmount = parseFloat(document.getElementById(`editAmount${index}`).value);
+  const newCategory = document.getElementById(`editCategory${index}`).value;
+  const newDate = document.getElementById(`editDate${index}`).value;
+
+  if (!newDesc || isNaN(newAmount) || newAmount <= 0 || !newCategory || !newDate) {
+    alert('Please fill all fields correctly (amount > 0).');
+    return;
+  }
+
+  expenses[index] = {
+    desc: newDesc,
+    amount: newAmount,
+    category: newCategory,
+    date: newDate
+  };
+  saveExpenses();
+  displayExpenses();
+}
+
+function cancelEdit(index) {
+  displayExpenses(); // simply redraw whole table
+}
+
+// ---------- SEARCH FUNCTIONALITY ----------
+function searchExpenses() {
+  const filter = document.getElementById('search').value.toLowerCase();
+  const rows = document.querySelectorAll('#expenseTable tbody tr');
+  rows.forEach(row => {
+    const text = row.innerText.toLowerCase();
+    row.style.display = text.includes(filter) ? '' : 'none';
+  });
+}
+
+// ---------- INITIAL LOAD ----------
+loadExpenses();
+
+// Optional: sync if expenses updated in another tab
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY) {
+    loadExpenses();
+  }
+});
+</script>
+</body>
+</html>

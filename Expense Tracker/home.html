@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Expense Tracker | Home</title>
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: #E6ECF5;
+      color: #2F3E46;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Dark mode */
+    body.dark-mode {
+      background: #1e2a32;
+      color: #eef2f7;
+    }
+
+    /* Top navigation (consistent with reports page) */
+    .top-nav {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 2rem;
+      background: #7DA2C9;
+      border-bottom-left-radius: 1.2rem;
+      border-bottom-right-radius: 1.2rem;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    }
+    .top-nav a, .top-nav button {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .top-nav a:hover, .top-nav button:hover {
+      background: #6C8CD5;
+      transform: scale(0.96);
+    }
+    .top-nav .active {
+      background: #6C8CD5;
+    }
+    .user-welcome {
+      margin-left: auto;
+      background: rgba(255,255,255,0.2);
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      font-size: 0.9rem;
+    }
+
+    /* Main container */
+    .container {
+      max-width: 1300px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+    }
+    h1 {
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    /* Dashboard cards grid */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.8rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(8px);
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      transition: 0.2s;
+      text-align: center;
+    }
+    body.dark-mode .stat-card {
+      background: rgba(30,42,50,0.8);
+    }
+    .stat-card i {
+      font-size: 2.2rem;
+      color: #2c7da0;
+      margin-bottom: 0.5rem;
+    }
+    .stat-card h3 {
+      font-size: 1.2rem;
+      font-weight: 500;
+      margin-bottom: 0.8rem;
+    }
+    .stat-amount {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #1f6e8c;
+    }
+    body.dark-mode .stat-amount {
+      color: #7DA2C9;
+    }
+    .budget-control {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .budget-control input {
+      padding: 0.5rem 0.8rem;
+      border-radius: 2rem;
+      border: 1px solid #ccd7e4;
+      background: white;
+      width: 140px;
+      text-align: center;
+      font-weight: 500;
+    }
+    body.dark-mode .budget-control input {
+      background: #2d3e48;
+      border-color: #4a5e6b;
+      color: white;
+    }
+    .small-btn {
+      background: #6C8CD5;
+      border: none;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .small-btn:hover {
+      background: #2c7da0;
+    }
+    .progress-bar {
+      margin-top: 1rem;
+      background: #d9e2ec;
+      border-radius: 1rem;
+      height: 10px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: #2c7da0;
+      width: 0%;
+      height: 100%;
+      border-radius: 1rem;
+      transition: width 0.3s;
+    }
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .btn-primary {
+      background: #2c7da0;
+      color: white;
+      border: none;
+      padding: 0.7rem 1.5rem;
+      border-radius: 2rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: 0.2s;
+      text-decoration: none;
+    }
+    .btn-primary:hover {
+      background: #1f6e8c;
+      transform: scale(0.97);
+    }
+    .recent-hint {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+    hr {
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top Navigation -->
+<div class="top-nav">
+  <a href="home.html" class="active"><i class="fas fa-home"></i> Home</a>
+  <a href="expenses.html"><i class="fas fa-receipt"></i> Expenses</a>
+  <a href="reports.html"><i class="fas fa-chart-line"></i> Reports</a>
+  <button id="darkModeToggle"><i class="fas fa-moon"></i> Dark/Light</button>
+  <button id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  <div class="user-welcome" id="userNameDisplay"></div>
+</div>
+
+<div class="container">
+  <h1><i class="fas fa-wallet"></i> Financial Dashboard</h1>
+
+  <div class="dashboard-grid">
+    <!-- Total Expenses Card -->
+    <div class="stat-card">
+      <i class="fas fa-shopping-cart"></i>
+      <h3>Total Expenses</h3>
+      <div class="stat-amount" id="totalExpensesDisplay">₹ 0.00</div>
+      <p class="hint" style="margin-top: 0.5rem;">All time / current month</p>
+    </div>
+
+    <!-- Monthly Budget & Balance Card (warning text removed) -->
+    <div class="stat-card">
+      <i class="fas fa-piggy-bank"></i>
+      <h3>Monthly Budget</h3>
+      <div class="budget-control">
+        <input type="number" id="budgetInput" placeholder="Set budget (₹)" step="500" value="30000">
+        <button id="setBudgetBtn" class="small-btn"><i class="fas fa-save"></i> Set</button>
+      </div>
+      <div style="margin-top: 1rem;">
+        <h3>Remaining Balance</h3>
+        <div class="stat-amount" id="balanceDisplay">₹ 0.00</div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="budgetProgressFill"></div>
+      </div>
+      <!-- Warning text div removed as requested -->
+    </div>
+
+    <!-- Quick actions -->
+    <div class="stat-card">
+      <i class="fas fa-bolt"></i>
+      <h3>Quick Actions</h3>
+      <div class="action-buttons">
+        <a href="expenses.html" class="btn-primary"><i class="fas fa-plus-circle"></i> Add Expense</a>
+        <a href="reports.html" class="btn-primary"><i class="fas fa-chart-simple"></i> View Reports</a>
+      </div>
+      <div class="recent-hint">
+        <i class="fas fa-arrow-right"></i> Expenses added on the <strong>Expenses page</strong> automatically reflect here.
+      </div>
+    </div>
+  </div>
+
+  <!-- The extra "Current Month Spending" card at the bottom has been removed as requested -->
+</div>
+
+<script>
+  // ---------- LOGOUT & REDIRECT ----------
+  function logout() {
+    localStorage.removeItem('loggedInUser');
+    localStorage.removeItem('userName');
+    window.location.href = 'index.html';
+  }
+  document.getElementById('logoutBtn').addEventListener('click', logout);
+
+  // ---------- AUTH CHECK ----------
+  const loggedInUser = localStorage.getItem('loggedInUser');
+  if (!loggedInUser) {
+    window.location.href = 'index.html';
+  }
+  const userName = localStorage.getItem('userName') || loggedInUser.split('@')[0];
+  document.getElementById('userNameDisplay').innerText = `👋 ${userName}`;
+
+  // ---------- DARK MODE (persistent) ----------
+  const darkToggle = document.getElementById('darkModeToggle');
+  function initDarkMode() {
+    const saved = localStorage.getItem('homeDarkMode');
+    if (saved === 'dark') document.body.classList.add('dark-mode');
+  }
+  darkToggle.addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+    localStorage.setItem('homeDarkMode', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+  });
+  initDarkMode();
+
+  // ---------- HELPER: GET USER EXPENSES (same as reports/expenses pages) ----------
+  function getUserExpenses() {
+    const userKey = `expenses_${loggedInUser}`;
+    let expenses = [];
+    const modernData = localStorage.getItem(userKey);
+    if (modernData) {
+      try {
+        const parsed = JSON.parse(modernData);
+        if (Array.isArray(parsed)) expenses = parsed;
+      } catch(e) {}
+    }
+    // Legacy fallback (if any)
+    if (expenses.length === 0) {
+      const legacyData = localStorage.getItem('exp');
+      if (legacyData) {
+        try {
+          const old = JSON.parse(legacyData);
+          if (Array.isArray(old)) {
+            expenses = old.map(item => ({
+              desc: item.desc,
+              amount: item.a,
+              category: item.c,
+              date: item.date
+            }));
+            localStorage.setItem(userKey, JSON.stringify(expenses));
+          }
+        } catch(e) {}
+      }
+    }
+    // Ensure amounts are numbers
+    return expenses.map(exp => ({
+      ...exp,
+      amount: exp.amount !== undefined ? parseFloat(exp.amount) : 0
+    }));
+  }
+
+  // ---------- CALCULATE TOTAL EXPENSES (all time) ----------
+  function calculateTotalExpenses(expenses) {
+    let total = 0;
+    expenses.forEach(exp => {
+      const amt = parseFloat(exp.amount);
+      if (!isNaN(amt)) total += amt;
+    });
+    return total;
+  }
+
+  // ---------- CALCULATE CURRENT MONTH EXPENSES ----------
+  function getCurrentMonthExpenses(expenses) {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth(); // 0-11
+    let total = 0;
+    expenses.forEach(exp => {
+      if (exp.date) {
+        const dateObj = new Date(exp.date);
+        if (!isNaN(dateObj.getTime()) && dateObj.getFullYear() === currentYear && dateObj.getMonth() === currentMonth) {
+          const amt = parseFloat(exp.amount);
+          if (!isNaN(amt)) total += amt;
+        }
+      }
+    });
+    return total;
+  }
+
+  // ---------- BUDGET MANAGEMENT (user-specific) ----------
+  function getBudget() {
+    const budgetKey = `budget_${loggedInUser}`;
+    const saved = localStorage.getItem(budgetKey);
+    if (saved !== null && !isNaN(parseFloat(saved))) {
+      return parseFloat(saved);
+    }
+    // default budget 30000
+    return 30000;
+  }
+
+  function setBudget(amount) {
+    const budgetKey = `budget_${loggedInUser}`;
+    localStorage.setItem(budgetKey, amount);
+  }
+
+  // ---------- UPDATE UI: expenses, balance, progress (warning text removed) ----------
+  function updateDashboard() {
+    const expenses = getUserExpenses();
+    const totalExpenses = calculateTotalExpenses(expenses);
+    const currentMonthSpend = getCurrentMonthExpenses(expenses);
+    const budget = getBudget();
+
+    // Update total expenses display
+    document.getElementById('totalExpensesDisplay').innerHTML = `₹ ${totalExpenses.toFixed(2)}`;
+
+    // Calculate remaining balance
+    const remaining = budget - currentMonthSpend;
+    const balanceDisplay = document.getElementById('balanceDisplay');
+    balanceDisplay.innerHTML = `₹ ${Math.max(0, remaining).toFixed(2)}`;
+    if (remaining < 0) {
+      balanceDisplay.style.color = "#e07c3c";
+    } else {
+      balanceDisplay.style.color = "";
+    }
+
+    // Progress bar (percentage of budget used by current month)
+    let percentUsed = 0;
+    if (budget > 0) {
+      percentUsed = (currentMonthSpend / budget) * 100;
+      if (percentUsed > 100) percentUsed = 100;
+    }
+    const progressFill = document.getElementById('budgetProgressFill');
+    progressFill.style.width = `${percentUsed}%`;
+    if (percentUsed >= 90) {
+      progressFill.style.background = "#e07c3c";
+    } else if (percentUsed >= 70) {
+      progressFill.style.background = "#f4a261";
+    } else {
+      progressFill.style.background = "#2c7da0";
+    }
+
+    // Update budget input field to show current budget
+    const budgetInput = document.getElementById('budgetInput');
+    if (budgetInput && parseFloat(budgetInput.value) !== budget) {
+      budgetInput.value = budget;
+    }
+  }
+
+  // ---------- SET BUDGET handler ----------
+  function handleSetBudget() {
+    const inputEl = document.getElementById('budgetInput');
+    let newBudget = parseFloat(inputEl.value);
+    if (isNaN(newBudget) || newBudget < 0) {
+      newBudget = 0;
+    }
+    setBudget(newBudget);
+    updateDashboard(); // refresh all displays
+    // Provide subtle feedback
+    const btn = document.getElementById('setBudgetBtn');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+    }, 1200);
+  }
+
+  // ---------- LISTEN FOR CHANGES FROM EXPENSES PAGE (cross-tab sync) ----------
+  function syncOnStorageChange(e) {
+    const userKey = `expenses_${loggedInUser}`;
+    const budgetKey = `budget_${loggedInUser}`;
+    if (e.key === userKey || e.key === budgetKey || e.key === 'exp') {
+      updateDashboard();
+    }
+  }
+
+  window.addEventListener('storage', syncOnStorageChange);
+  window.addEventListener('focus', () => {
+    updateDashboard();
+  });
+
+  // ---------- INITIAL LOAD ----------
+  document.addEventListener('DOMContentLoaded', () => {
+    updateDashboard();
+    const setBudgetBtn = document.getElementById('setBudgetBtn');
+    if (setBudgetBtn) {
+      setBudgetBtn.addEventListener('click', handleSetBudget);
+    }
+    const budgetInput = document.getElementById('budgetInput');
+    if (budgetInput) {
+      budgetInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleSetBudget();
+      });
+    }
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) updateDashboard();
+  });
+</script>
+</body>
+</html>

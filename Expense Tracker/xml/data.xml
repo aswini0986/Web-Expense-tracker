@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<expenses>
+    <expense>
+        <description>Lunch</description>
+        <amount>200</amount>
+        <category>Food</category>
+        <date>2026-04-06</date>
+    </expense>
+    <expense>
+        <description>Bus Ticket</description>
+        <amount>50</amount>
+        <category>Travel</category>
+        <date>2026-04-06</date>
+    </expense>
+</expenses>
+<tips>
+    <tip>Save at least 20% of your income</tip>
+    <tip>Avoid unnecessary subscriptions</tip>
+    <tip>Track daily expenses</tip>
+</tips>

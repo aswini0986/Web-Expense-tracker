@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker | Login & Register — @gmail.com</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .auth-container {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #0a0a0a;
+      padding: 2rem;
+      transition: background 0.2s ease;
+    }
+
+    body:not(.dark-mode) .auth-container {
+      background: linear-gradient(145deg, #eef2f7, #d9e2ec);
+    }
+
+    .dual-forms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+      justify-content: center;
+      max-width: 1000px;
+      width: 100%;
+    }
+
+    .auth-card {
+      flex: 1;
+      min-width: 280px;
+      background: rgba(20, 25, 35, 0.85);
+      backdrop-filter: blur(12px);
+      border-radius: 1.8rem;
+      padding: 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,0.3);
+      transition: all 0.2s;
+    }
+
+    body:not(.dark-mode) .auth-card {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .auth-card h2 {
+      margin-bottom: 1.5rem;
+      text-align: center;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    body:not(.dark-mode) .auth-card h2 {
+      color: #1e2a3a;
+    }
+
+    .auth-card input, .auth-card button {
+      width: 100%;
+      margin-bottom: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 1rem;
+      border: 1px solid #3a4a55;
+      font-size: 1rem;
+      background: #1e2a32;
+      color: #f0f0f0;
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    body:not(.dark-mode) .auth-card input {
+      background: white;
+      border-color: #ccd7e4;
+      color: #1e2a3a;
+    }
+
+    .auth-card input:focus {
+      border-color: #2c7da0;
+      box-shadow: 0 0 0 2px rgba(44,125,160,0.3);
+    }
+
+    .auth-card button {
+      background: linear-gradient(135deg, #2c7da0, #1f6e8c);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1rem;
+      letter-spacing: 0.3px;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .auth-card button:hover {
+      transform: scale(0.98);
+      opacity: 0.92;
+    }
+
+    .message {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .error {
+      color: #f28482;
+      font-weight: 500;
+    }
+
+    .success {
+      color: #6fcf97;
+      font-weight: 500;
+    }
+
+    .note {
+      font-size: 0.75rem;
+      text-align: center;
+      margin-top: 0.75rem;
+      opacity: 0.7;
+      background: rgba(0,0,0,0.2);
+      padding: 0.5rem;
+      border-radius: 0.8rem;
+    }
+
+    body:not(.dark-mode) .note {
+      background: rgba(0,0,0,0.05);
+    }
+
+    i {
+      margin-right: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+<div class="auth-container">
+  <div class="dual-forms">
+    <!-- LOGIN CARD -->
+    <div class="auth-card">
+      <h2><i class="fas fa-sign-in-alt"></i> Login</h2>
+      <input type="email" id="loginEmail" placeholder="Email (must end with @gmail.com)" autocomplete="email">
+      <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+      <button id="loginBtn"><i class="fas fa-arrow-right-to-bracket"></i> Login</button>
+      <div id="loginMessage" class="message"></div>
+    </div>
+
+    <!-- REGISTER CARD -->
+    <div class="auth-card">
+      <h2><i class="fas fa-user-plus"></i> Register</h2>
+      <input type="text" id="regUsername" placeholder="Username (required)" autocomplete="off">
+      <input type="date" id="regDob" placeholder="Date of Birth (optional)">
+      <button id="registerBtn"><i class="fas fa-user-check"></i> Register</button>
+      <div id="registerMessage" class="message"></div>
+      <div class="note">
+        <i class="fas fa-info-circle"></i> Registration uses the email & password from the Login form.<br>
+        <strong>Email must be @gmail.com</strong> (e.g., johndoe@gmail.com)
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- NEW VALIDATION RULE: ONLY @gmail.com ----------
+  function isValidEmail(email) {
+    if (!email || typeof email !== 'string') return false;
+    const trimmedEmail = email.trim().toLowerCase();
+    // Strictly ends with '@gmail.com'
+    return trimmedEmail.endsWith('@gmail.com');
+  }
+
+  // ---------- LocalStorage helpers ----------
+  function getUsers() {
+    const users = localStorage.getItem('expense_tracker_users');
+    return users ? JSON.parse(users) : [];
+  }
+
+  function saveUsers(users) {
+    localStorage.setItem('expense_tracker_users', JSON.stringify(users));
+  }
+
+  // ---------- REGISTER logic (now enforces @gmail.com) ----------
+  function registerUser(username, dob, email, password) {
+    // Username validation
+    if (!username || username.trim() === '') {
+      return { success: false, message: '❌ Username is required' };
+    }
+    // Email must be @gmail.com
+    if (!isValidEmail(email)) {
+      return { success: false, message: '❌ Email must end with @gmail.com (e.g., user@gmail.com)' };
+    }
+    // Password cannot be empty
+    if (!password || password.trim() === '') {
+      return { success: false, message: '❌ Password cannot be empty' };
+    }
+
+    const users = getUsers();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check for duplicate email
+    if (users.find(u => u.email === normalizedEmail)) {
+      return { success: false, message: '❌ Email already registered. Please login instead.' };
+    }
+
+    // Create new user
+    users.push({
+      username: username.trim(),
+      dob: dob || '',
+      email: normalizedEmail,
+      password: password  // in real app should be hashed, demo purpose
+    });
+    saveUsers(users);
+    return {
+      success: true,
+      message: '✅ Registration successful! Redirecting to dashboard...',
+      username: username.trim()
+    };
+  }
+
+  // ---------- LOGIN logic (strict @gmail.com) ----------
+  function loginUser(email, password) {
+    // Validate email domain first
+    if (!isValidEmail(email)) {
+      return { success: false, message: '❌ Email must end with @gmail.com' };
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const users = getUsers();
+    const user = users.find(u => u.email === normalizedEmail && u.password === password);
+
+    if (user) {
+      return {
+        success: true,
+        message: '✅ Login successful! Redirecting...',
+        username: user.username
+      };
+    } else {
+      return {
+        success: false,
+        message: '❌ Invalid email or password. Please register first or check credentials.'
+      };
+    }
+  }
+
+  // ---------- Session & redirect ----------
+  function setSessionAndRedirect(email, username) {
+    // Store session data
+    localStorage.setItem('loggedInUser', email.trim().toLowerCase());
+    localStorage.setItem('userName', username);
+    // Small delay to show success message before redirect
+    setTimeout(() => {
+      window.location.href = 'home.html';
+    }, 1200);
+  }
+
+  // ---------- DOM elements ----------
+  const loginBtn = document.getElementById('loginBtn');
+  const registerBtn = document.getElementById('registerBtn');
+  const loginMsg = document.getElementById('loginMessage');
+  const registerMsg = document.getElementById('registerMessage');
+  const loginEmailInput = document.getElementById('loginEmail');
+  const loginPasswordInput = document.getElementById('loginPassword');
+  const regUsernameInput = document.getElementById('regUsername');
+  const regDobInput = document.getElementById('regDob');
+
+  // Clear previous messages on new interaction (UX improvement)
+  function clearMessages() {
+    loginMsg.innerHTML = '';
+    registerMsg.innerHTML = '';
+  }
+
+  // ---------- LOGIN event handler ----------
+  loginBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    clearMessages();
+
+    const email = loginEmailInput.value;
+    const password = loginPasswordInput.value;
+
+    if (!email || !password) {
+      loginMsg.innerHTML = `<span class="error">❌ Please fill in both email and password.</span>`;
+      return;
+    }
+
+    const result = loginUser(email, password);
+    if (result.success) {
+      loginMsg.innerHTML = `<span class="success">${result.message}</span>`;
+      // Disable button briefly to prevent double redirect
+      loginBtn.disabled = true;
+      setSessionAndRedirect(email, result.username);
+    } else {
+      loginMsg.innerHTML = `<span class="error">${result.message}</span>`;
+      // Optionally highlight fields
+      loginEmailInput.style.borderColor = '#f28482';
+      setTimeout(() => { loginEmailInput.style.borderColor = ''; }, 1500);
+    }
+  });
+
+  // ---------- REGISTER event handler ----------
+  registerBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    clearMessages();
+
+    const username = regUsernameInput.value;
+    const dob = regDobInput.value;
+    // Email & password are taken from the LOGIN form fields (as per original spec)
+    const email = loginEmailInput.value;
+    const password = loginPasswordInput.value;
+
+    // Additional quick inline validation before processing
+    if (!email) {
+      registerMsg.innerHTML = `<span class="error">❌ Please fill in email (Login form) — must be @gmail.com</span>`;
+      loginEmailInput.focus();
+      return;
+    }
+    if (!password) {
+      registerMsg.innerHTML = `<span class="error">❌ Please fill in password (Login form) before registering</span>`;
+      loginPasswordInput.focus();
+      return;
+    }
+
+    const result = registerUser(username, dob, email, password);
+    if (result.success) {
+      registerMsg.innerHTML = `<span class="success">${result.message}</span>`;
+      // Disable register button to prevent double registration
+      registerBtn.disabled = true;
+      setSessionAndRedirect(email, result.username);
+    } else {
+      registerMsg.innerHTML = `<span class="error">${result.message}</span>`;
+      // Provide visual hint for email domain requirement
+      if (result.message.includes('@gmail.com')) {
+        loginEmailInput.style.borderColor = '#f28482';
+        setTimeout(() => { loginEmailInput.style.borderColor = ''; }, 1800);
+      }
+    }
+  });
+
+  // Optional: if user already logged in, redirect instantly to home.html (prevents seeing auth page)
+  if (localStorage.getItem('loggedInUser')) {
+    // But we also check if maybe the stored email is still valid (no need strict)
+    // Avoid redirect loops: just forward to home page.
+    window.location.href = 'home.html';
+  }
+
+  // Live hint: dynamic email domain helper (show small indicator while typing)
+  function updateEmailHint() {
+    const emailValue = loginEmailInput.value;
+    if (emailValue && !emailValue.toLowerCase().endsWith('@gmail.com')) {
+      loginEmailInput.style.borderColor = '#f28482';
+      // we don't show permanent error, just subtle style, but no aggressive message until submit
+    } else if (emailValue && emailValue.toLowerCase().endsWith('@gmail.com')) {
+      loginEmailInput.style.borderColor = '#6fcf97';
+    } else {
+      loginEmailInput.style.borderColor = '#3a4a55';
+    }
+    // reset after 2 seconds? better to keep contextual, but we'll add a timeout reset after user stops typing
+  }
+
+  loginEmailInput.addEventListener('input', () => {
+    const val = loginEmailInput.value;
+    if (val && val.toLowerCase().endsWith('@gmail.com')) {
+      loginEmailInput.style.borderColor = '#6fcf97';
+      // remove any temporary error message from login card that might be related to domain
+      if (loginMsg.innerHTML.includes('@gmail.com')) {
+        loginMsg.innerHTML = '';
+      }
+    } else if (val && !val.toLowerCase().endsWith('@gmail.com') && val.includes('@')) {
+      loginEmailInput.style.borderColor = '#f28482';
+    } else {
+      loginEmailInput.style.borderColor = '#3a4a55';
+    }
+  });
+
+  // Extra: reset button disabled state when inputs change (in case of failed attempt)
+  function enableButtons() {
+    loginBtn.disabled = false;
+    registerBtn.disabled = false;
+  }
+
+  loginEmailInput.addEventListener('focus', enableButtons);
+  loginPasswordInput.addEventListener('focus', enableButtons);
+  regUsernameInput.addEventListener('focus', enableButtons);
+  regDobInput.addEventListener('focus', enableButtons);
+
+  // Small demo seed: if localStorage is empty, you can optionally add a demo account? Not needed.
+  // But for better UX, we can create a demo user with @gmail.com to help testing? 
+  // Not mandatory but helpful. Only if no users exist, we can prepopulate one example.
+  // (this is optional but improves out-of-box experience)
+  (function seedDemoUserIfNeeded() {
+    const users = getUsers();
+    const demoEmail = 'demo@gmail.com';
+    const existingDemo = users.find(u => u.email === demoEmail);
+    if (!existingDemo && users.length === 0) {
+      // Create a gentle demo account for immediate testing (never overrides existing data)
+      users.push({
+        username: 'DemoUser',
+        dob: '1995-01-01',
+        email: demoEmail,
+        password: 'demo123'
+      });
+      saveUsers(users);
+      console.log('Demo account created: demo@gmail.com / demo123');
+    }
+  })();
+</script>
+</body>
+</html>
